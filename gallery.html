@@ -1556,15 +1556,18 @@ function render(){
   if(m.t==="img"){
     var im=document.createElement("img"); im.src=src(m); im.alt=m.c;
     im.onerror=function(){ if(im.src.indexOf(CDN)===0) im.src=local(m); };
+    setTimeout(function(){ if(im.parentNode===st && (!im.complete||!im.naturalWidth)) im.src=local(m); },3000);
     st.appendChild(im);
   }else{
     v=document.createElement("video");
     v.setAttribute("playsinline",""); v.setAttribute("webkit-playsinline",""); v.setAttribute("x5-playsinline","");
-    v.setAttribute("preload","none"); v.setAttribute("controls",""); v.poster=src({f:m.p}); v.src=src(m);
-    v.addEventListener("error",function(){ if(v.src.indexOf(CDN)===0){ v.src=local(m); v.load(); } });
+    v.setAttribute("preload","metadata"); v.setAttribute("controls",""); v.poster=src({f:m.p}); v.src=src(m);
+    var wantPlay=false;
+    v.addEventListener("error",function(){ if(v.src.indexOf(CDN)===0){ v.src=local(m); v.load(); if(wantPlay){try{v.play()}catch(e){}} } });
+    setTimeout(function(){ if(v.parentNode===st && v.readyState<2 && v.src.indexOf(CDN)===0){ v.src=local(m); v.load(); if(wantPlay){try{v.play()}catch(e){}} } },3500);
     st.appendChild(v);
     var b=document.createElement("button"); b.className="galPlay"; b.textContent="点击播放";
-    b.addEventListener("click",function(e){ e.stopPropagation(); b.style.display="none"; try{ v.play() }catch(err){} });
+    b.addEventListener("click",function(e){ e.stopPropagation(); b.style.display="none"; wantPlay=true; try{ v.play() }catch(err){} });
     st.appendChild(b);
   }
   $("galCap").textContent=m.c; $("galCount").textContent=(cur+1)+" / "+MEDIA.length;
@@ -1578,8 +1581,10 @@ function step(d){ cur=(cur+d+MEDIA.length)%MEDIA.length; render(); }
   if(row){ var b=document.createElement("div"); b.className="galBtn tap"; b.id="galBtn"; b.textContent="回忆相册";
     b.addEventListener("click",function(e){ e.stopPropagation(); openGallery(0); }); row.appendChild(b); }
   var wg=$("wishGo"); if(wg){ wg.textContent="看我们的回忆"; wg.removeAttribute("hidden"); wg.style.display="inline-flex"; }
-  // 吹蜡烛后 wishGo 与隐藏的 bloomBtn 原本都指向花海 iframe，这里改指向相册
-  try{ openBloom=function(){ openGallery(0); }; }catch(e){}
+  // 旧监听在绑定时捕获了 openBloom 的函数引用，用捕获阶段拦截并阻止它执行
+  ["wishGo","bloomBtn"].forEach(function(id){ var e=$(id); if(e) e.addEventListener("click",function(ev){
+    ev.stopPropagation(); openGallery(0);
+  },true); });
   var th=$("galThumbs");
   MEDIA.forEach(function(m,i){ var x=document.createElement("img"); x.src=(m.t==="img"?src(m):src({f:m.p}));
     x.onerror=function(){ if(x.src.indexOf(CDN)===0) x.src=(m.t==="img"?local(m):local({f:m.p})); };
