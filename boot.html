@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生日惊喜</title>
+<style>html,body{margin:0;height:100%;background:#11151c;color:#f3dcc4;font:15px/1.6 -apple-system,"PingFang SC",sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}#ld{opacity:.85}</style>
+</head><body><div id="ld">正在为你展开星河…<br><small>首次加载约需几秒</small></div>
+<script>
+/* 极速入口：2KB 引导页 + CDN 主体内容，任一节点失败自动换源 */
+var MIRRORS=[
+  "https://cdn.jsdelivr.net/gh/CatTietie/birthday-surprise@main/index.html",
+  "https://fastly.jsdelivr.net/gh/CatTietie/birthday-surprise@main/index.html",
+  "https://gcore.jsdelivr.net/gh/CatTietie/birthday-surprise@main/index.html",
+  "./index.html"
+];
+function inject(html){ document.open(); document.write(html); document.close(); }
+function load(i){ if(i>=MIRRORS.length){ location.href="./index.html"; return; }
+  fetch(MIRRORS[i],{cache:"force-cache"}).then(function(r){ if(!r.ok) throw 0; return r.text(); })
+    .then(inject).catch(function(){ load(i+1); });
+}
+load(0);
+</script></body></html>
