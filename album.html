@@ -112,8 +112,30 @@ function ensure(){
   ui();
 }
 ensure(); setTimeout(ensure,350); setTimeout(ui,700);
+/* 微信内置浏览器：必须借 WeixinJSBridge 回调才有资格无声自动播放 */
+var WX=/MicroMessenger/i.test(navigator.userAgent||'');
+function wxPlay(){
+  window.__wxPlayAt=Date.now();
+  try{ a.muted=false; a.volume=0.85; a.load(); var p=a.play(); if(p&&p.catch) p.catch(fallbackMuted); ui(); }
+  catch(e){ fallbackMuted(); }
+}
+if(WX){
+  function bridgePlay(){
+    try{ if(window.WeixinJSBridge && WeixinJSBridge.invoke){ WeixinJSBridge.invoke('getNetworkType',{},wxPlay); }
+      else wxPlay();
+    }catch(e){ wxPlay(); }
+  }
+  if(window.WeixinJSBridge) bridgePlay();
+  document.addEventListener('WeixinJSBridgeReady', bridgePlay, false);
+  setTimeout(bridgePlay,600); setTimeout(bridgePlay,1600);
+  document.addEventListener('touchstart', function once(){ wxPlay(); document.removeEventListener('touchstart',once,true); },
+    {capture:true,passive:true,once:true});
+} else {
+  ensure();
+}
 /* 按钮：静音自动播放时第一次点击只解除静音，绝不暂停 */
 function toggle(){
+  if(window.__wxPlayAt && Date.now()-window.__wxPlayAt<600){ ui(); return; } /* 微信首次触摸已起播，别立刻暂停 */
   if(a.muted){ a.muted=false; a.volume=0.85; if(a.paused) a.play().then(ui,ui); ui(); return; }
   if(a.paused) a.play().then(ui,ui); else { a.pause(); ui(); }
 }
