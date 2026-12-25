@@ -112,22 +112,22 @@ function ensure(){
   ui();
 }
 ensure(); setTimeout(ensure,350); setTimeout(ui,700);
-/* 微信内置浏览器：必须借 WeixinJSBridge 回调才有资格无声自动播放 */
+/* 微信内置浏览器：WeixinJSBridgeReady 里同步 play，iOS 微信才认 */
 var WX=/MicroMessenger/i.test(navigator.userAgent||'');
 function wxPlay(){
   window.__wxPlayAt=Date.now();
-  try{ a.muted=false; a.volume=0.85; a.load(); var p=a.play(); if(p&&p.catch) p.catch(fallbackMuted); ui(); }
+  try{ a.muted=false; a.volume=0.85; var p=a.play(); if(p&&p.catch) p.catch(fallbackMuted); ui(); }
   catch(e){ fallbackMuted(); }
 }
 if(WX){
-  function bridgePlay(){
-    try{ if(window.WeixinJSBridge && WeixinJSBridge.invoke){ WeixinJSBridge.invoke('getNetworkType',{},wxPlay); }
-      else wxPlay();
-    }catch(e){ wxPlay(); }
-  }
-  if(window.WeixinJSBridge) bridgePlay();
-  document.addEventListener('WeixinJSBridgeReady', bridgePlay, false);
-  setTimeout(bridgePlay,600); setTimeout(bridgePlay,1600);
+  /* 同步调用，不能包在 getNetworkType 的异步回调里 */
+  document.addEventListener('WeixinJSBridgeReady', function(){ wxPlay(); }, false);
+  if(window.WeixinJSBridge) wxPlay();
+  /* Android X5 常见路径：桥接已就绪时借一次调用 */
+  try{ if(window.WeixinJSBridge && WeixinJSBridge.invoke)
+    WeixinJSBridge.invoke('getNetworkType',{},function(){ if(a.paused||a.muted) wxPlay(); }); }catch(e){}
+  setTimeout(function(){ if(a.paused||a.muted) wxPlay(); },300);
+  setTimeout(function(){ if(a.paused||a.muted) wxPlay(); },1200);
   document.addEventListener('touchstart', function once(){ wxPlay(); document.removeEventListener('touchstart',once,true); },
     {capture:true,passive:true,once:true});
 } else {
@@ -135,7 +135,7 @@ if(WX){
 }
 /* 按钮：静音自动播放时第一次点击只解除静音，绝不暂停 */
 function toggle(){
-  if(window.__wxPlayAt && Date.now()-window.__wxPlayAt<600){ ui(); return; } /* 微信首次触摸已起播，别立刻暂停 */
+  if(window.__wxPlayAt && Date.now()-window.__wxPlayAt<250){ ui(); return; } /* 微信首次触摸已起播，别立刻暂停 */
   if(a.muted){ a.muted=false; a.volume=0.85; if(a.paused) a.play().then(ui,ui); ui(); return; }
   if(a.paused) a.play().then(ui,ui); else { a.pause(); ui(); }
 }
